@@ -18,7 +18,8 @@ import database.DBConnection;
 import java.util.*;
 import java.sql.*;
 import com.jpro.webapi.WebAPI;
-
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 // Lobby (Don't know how many "mains" I need to make. I'm just making them until it works)
 public class MainDashboard {
@@ -1376,6 +1377,30 @@ public class MainDashboard {
         return tab;
     }
     
+    private String saveFilePermanently(File tempFile) {
+        // Look for Render's Persistent Disk path, otherwise use a local folder
+        String storageDir = System.getenv("STORAGE_PATH");
+        if (storageDir == null || storageDir.isEmpty()) {
+            storageDir = System.getProperty("user.dir") + File.separator + "uploaded_books";
+        }
+
+        File dir = new File(storageDir);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+
+        // We add the current timestamp to ensure every file has a unique name
+        File permanentFile = new File(dir, System.currentTimeMillis() + "_" + tempFile.getName());
+        
+        try {
+            Files.copy(tempFile.toPath(), permanentFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return permanentFile.getAbsolutePath();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return tempFile.getAbsolutePath(); // Fallback to temp if it fails
+        }
+    }
+
     // Uploading part 
     private Tab buildUploadContentTab() {
         Tab tab = new Tab("📤 Upload Content");
@@ -1463,13 +1488,16 @@ public class MainDashboard {
                 return;
             }
 
+            // COPY THE FILE TO PERMANENT STORAGE FIRST!
+            String permanentPath = saveFilePermanently(selectedFile[0]);
+
             String result = content.uploadContent(
                     currentUser,
                     title,
                     author,
                     genre,
                     desc,
-                    selectedFile[0].getAbsolutePath()
+                    permanentPath // <-- Pass the new permanent path here!
             );
             
             boolean success = result.startsWith("Content uploaded");
@@ -1539,8 +1567,11 @@ public class MainDashboard {
                     ORDER BY book_id DESC
                 """;
 
-                PreparedStatement stmt = conn.prepareStatement(sql);
-                ResultSet rs = stmt.executeQuery();
+                // COPY THE FILE TO PERMANENT STORAGE FIRST!
+                String permanentPath = saveFilePermanently(newFile);
+
+                stmt.setString(1, permanentPath); // <-- Pass the new permanent path here!
+                stmt.setString(2, title);
 
                 StringBuilder output = new StringBuilder();
 
