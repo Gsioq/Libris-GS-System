@@ -4,28 +4,30 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBConnection {
-	 private static final String URL =
-	            "jdbc:postgresql://localhost:5432/library_db";
+    // If the system has a DATABASE_URL environment variable, use it. Otherwise, use localhost.
+    private static final String URL = System.getenv("DATABASE_URL") != null ? 
+            System.getenv("DATABASE_URL") : "jdbc:postgresql://localhost:5432/library_db";
 
-	    private static final String USER = "postgres";
-	    private static final String PASSWORD = "Roxie0505";
+    private static final String USER = System.getenv("DATABASE_USER") != null ? 
+            System.getenv("DATABASE_USER") : "postgres";
 
-	    public static Connection getConnection() {
-	        try {
-	            Connection conn =
-	                    DriverManager.getConnection(URL, USER, PASSWORD);
+    private static final String PASSWORD = System.getenv("DATABASE_PASSWORD") != null ? 
+            System.getenv("DATABASE_PASSWORD") : "Roxie0505";
 
-	            System.out.println("Connected to PostgreSQL successfully!");
-	            return conn;
+    public static Connection getConnection() {
+        try {
+            Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+            System.out.println("Connected to PostgreSQL successfully!");
+            return conn;
 
-	        } catch (SQLException e) {
-	            System.out.println("Connection failed.");
-	            e.printStackTrace();
-	            return null;
-	        }
-	    }
+        } catch (SQLException e) {
+            System.out.println("Connection failed.");
+            e.printStackTrace();
+            return null;
+        }
+    }
 
-	    public static Connection connect() {
-	        return getConnection();
-	    }
+    public static Connection connect() {
+        return getConnection();
+    }
 }
